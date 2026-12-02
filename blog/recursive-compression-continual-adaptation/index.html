@@ -237,6 +237,7 @@
         <h2 id="contents">Contents</h2>
         <ol>
           <li><a href="#small-suitcase">The small suitcase problem</a></li>
+          <li><a href="#math-spine">The mathematical spine</a></li>
           <li><a href="#exact-recursion">When compression is exact</a></li>
           <li><a href="#posterior-shape">Posteriors are shapes, not points</a></li>
           <li><a href="#continual-answers">Continual learning's four answers</a></li>
@@ -270,8 +271,169 @@
         </div>
       </section>
 
+      <section id="math-spine">
+        <h2>2. The mathematical spine</h2>
+        <p>
+          Different papers use different notation, but recursive continual learning has a common mathematical skeleton. The learner carries a state, updates it with evidence, projects it into a memory-limited representation, and uses that representation for both prediction and future updates.
+        </p>
+
+        <h3>Bayesian recursion</h3>
+        <p>
+          For a static parameter vector \(\theta\) and evidence blocks \(D_1,\ldots,D_t\), the exact recursive posterior obeys
+        </p>
+        <div class="equation-card">
+          \[
+            p(\theta\mid D_{1:t})
+            \propto
+            p(D_t\mid \theta,D_{1:t-1})\,
+            p(\theta\mid D_{1:t-1}).
+          \]
+        </div>
+        <p>
+          Yesterday's posterior becomes today's prior. In a state-space model, the same operation splits into prediction and correction:
+        </p>
+        <div class="equation-card">
+          \[
+            p(x_t\mid y_{1:t-1})
+            =
+            \int p(x_t\mid x_{t-1})\,
+            p(x_{t-1}\mid y_{1:t-1})\,dx_{t-1},
+          \]
+          \[
+            p(x_t\mid y_{1:t})
+            \propto
+            p(y_t\mid x_t)\,p(x_t\mid y_{1:t-1}).
+          \]
+        </div>
+        <p>
+          These equations hide no continual-learning mechanism. They say only what exact inference would do. The practical problem begins when the posterior on the right-hand side cannot be stored or updated exactly.
+        </p>
+
+        <h3>The linear-Gaussian information form</h3>
+        <p>
+          For a linear measurement \(y_t=A_tw+\varepsilon_t\) with Gaussian noise covariance \(R_t\), the posterior precision \(P_t\), mean \(m_t\), and information vector \(P_tm_t\) update as
+        </p>
+        <div class="equation-card">
+          \[
+            P_t=P_{t\mid t-1}+A_t^\top R_t^{-1}A_t,
+          \]
+          \[
+            P_tm_t
+            =
+            P_{t\mid t-1}m_{t\mid t-1}
+            +
+            A_t^\top R_t^{-1}y_t.
+          \]
+        </div>
+        <p>
+          The covariance form of the Kalman filter is more familiar, but the information form makes memory explicit: evidence accumulates by adding matrices and vectors. Predictive uncertainty also exposes why covariance matters. For a feature vector \(a(x_\star)\), a simplified regression predictive variance is
+        </p>
+        <div class="equation-card">
+          \[
+            \operatorname{Var}[y_\star\mid D_{1:t}]
+            =
+            \sigma^2+a(x_\star)^\top P_t^{-1}a(x_\star).
+          \]
+        </div>
+        <p>
+          A method that preserves only the mean \(m_t\) can therefore look accurate in its point predictions while misrepresenting uncertainty, confidence-sensitive decisions, and future updates.
+        </p>
+
+        <h3>Why sufficiency is rare</h3>
+        <p>
+          Exponential-family models explain when fixed-size memory can be exact. A density with sufficient statistic \(T(y)\) has the form
+        </p>
+        <div class="equation-card">
+          \[
+            p(y\mid \theta)
+            =
+            h(y)\exp\!\left(\theta^\top T(y)-A(\theta)\right).
+          \]
+        </div>
+        <p>
+          For independent observations, the data enter the likelihood through a sum such as \(\sum_iT(y_i)\). The sample can then be discarded because the sum carries everything the model needs. The Koopman–Pitman–Darmois theorem is the cautionary converse in regular finite-dimensional settings: exact fixed-dimensional sufficiency is essentially tied to exponential-family structure. Rich nonlinear, nonstationary, or open-ended learning problems usually do not offer that luxury.
+        </p>
+
+        <h3>Lossy recursion as repeated projection</h3>
+        <p>
+          Assumed-density filtering makes approximation part of the algorithm. First form the exact updated posterior, then project it back into a tractable family \(\mathcal Q\):
+        </p>
+        <div class="equation-card">
+          \[
+            q_t
+            =
+            \arg\min_{q\in\mathcal Q}
+            D\!\left(
+              p(\cdot\mid D_{1:t})\,\|\,q
+            \right).
+          \]
+        </div>
+        <p>
+          The divergence \(D\) and the family \(\mathcal Q\) are design choices. Moment matching, variational inference, Laplace approximation, and expectation propagation answer this projection problem differently. Each choice determines which posterior features survive the recursion.
+        </p>
+
+        <h3>Curvature as memory</h3>
+        <p>
+          Laplace approximation uses the negative Hessian of the log posterior at a mode \(\widehat\theta\) as a Gaussian precision:
+        </p>
+        <div class="equation-card">
+          \[
+            \Lambda
+            =
+            -\nabla_\theta^2
+            \log p(\theta\mid D)
+            \Big|_{\theta=\widehat\theta},
+            \qquad
+            q(\theta)=\mathcal N(\widehat\theta,\Lambda^{-1}).
+          \]
+        </div>
+        <p>
+          Elastic Weight Consolidation can be read as a diagonal, task-anchored descendant of this idea. After learning task \(k\) at parameters \(\theta^\star\), later learning is penalized by
+        </p>
+        <div class="equation-card">
+          \[
+            \mathcal L(\theta)
+            =
+            \mathcal L_{\mathrm{new}}(\theta)
+            +
+            \frac{\lambda}{2}
+            (\theta-\theta^\star)^\top
+            F_k
+            (\theta-\theta^\star),
+          \]
+        </div>
+        <p>
+          where \(F_k\) is usually a diagonal Fisher-information approximation. The memory is therefore a quadratic bowl around the old solution: stiff directions resist movement, flat directions remain plastic.
+        </p>
+
+        <h3>The algebra of recursive compression</h3>
+        <p>
+          Let \(C\) be a compression operator for curvature-like memory. At step \(t\), the learner forms a pre-compression state and projects it back into budget:
+        </p>
+        <div class="equation-card">
+          \[
+            \widetilde H_t=\widehat H_{t-1}+\Lambda_t,
+            \qquad
+            \widehat H_t=C(\widetilde H_t),
+            \qquad
+            R_t=\widetilde H_t-\widehat H_t.
+          \]
+        </div>
+        <p>
+          If \(H_t=\sum_{j\le t}\Lambda_j\) is the exact accumulated state, the total precision residual telescopes:
+        </p>
+        <div class="equation-card">
+          \[
+            E_t=H_t-\widehat H_t=\sum_{j\le t}R_j.
+          \]
+        </div>
+        <p>
+          This identity does not say that every compression error matters equally. It says that recursive compression accumulates a residual object. Whether that object becomes visible depends on the directions in which the learner subsequently moves, which is the geometric point developed later in this primer.
+        </p>
+      </section>
+
       <section id="exact-recursion">
-        <h2>2. When compression is exact</h2>
+        <h2>3. When compression is exact</h2>
         <p>
           The cleanest answer comes from recursive estimation. In linear Gaussian systems, the past can be compressed without loss because the model admits sufficient statistics. Kalman filtering carries a Gaussian belief state—a mean and covariance—rather than every measurement. Recursive least squares carries the accumulated normal equations rather than every input-output pair.
         </p>
@@ -292,7 +454,17 @@
           \]
         </div>
         <p>
-          These quantities are smaller than the raw data when many examples share a fixed feature space. More importantly, they are sufficient for the same inference problem: once they are known, the original rows of the data matrix are no longer needed for exact posterior computation in that fixed model.
+          These quantities are smaller than the raw data when many examples share a fixed feature space. More importantly, they are sufficient for the same inference problem: once they are known, the original rows of the data matrix are no longer needed for exact posterior computation in that fixed model. The estimate itself is obtained by solving the normal equations,
+        </p>
+        <div class="equation-card">
+          \[
+            H_t\widehat w_t=c_t,
+            \qquad
+            \widehat w_t=H_t^{-1}c_t,
+          \]
+        </div>
+        <p>
+          whenever \(H_t\) is invertible. This is why recursive least squares can delete old rows: all future information about them enters through the pair \((H_t,c_t)\).
         </p>
         <figure class="visual">
           <img src="assets/00-exact-accumulation.svg" alt="Nested posterior uncertainty contours shrink as new task blocks add precision.">
@@ -315,12 +487,26 @@
       </section>
 
       <section id="posterior-shape">
-        <h2>3. Posteriors are shapes, not points</h2>
+        <h2>4. Posteriors are shapes, not points</h2>
         <p>
           A Bayesian posterior is often introduced as a distribution, but in continual adaptation it helps to picture it as a shape. The mean is the current best guess. The covariance—or equivalently the precision—says which directions are stiff, which directions remain uncertain, and how parameters covary.
         </p>
         <p>
-          Laplace approximation compresses a nonlinear posterior into a Gaussian centered at a mode, using local curvature as the covariance estimate. Assumed-density filtering performs an exact update and then projects the result back onto a tractable family. Expectation propagation refines this projection through local moment matching. Online variational Bayes treats the previous posterior as the next prior and fits a new variational approximation as evidence arrives.
+          Laplace approximation compresses a nonlinear posterior into a Gaussian centered at a mode. Its basic calculation is a second-order Taylor expansion of the log posterior:
+        </p>
+        <div class="equation-card">
+          \[
+            \log p(\theta\mid D)
+            \approx
+            \log p(\widehat\theta\mid D)
+            -
+            \frac12(\theta-\widehat\theta)^\top
+            \Lambda
+            (\theta-\widehat\theta).
+          \]
+        </div>
+        <p>
+          The first derivative vanishes at the mode, so local shape is dominated by the Hessian matrix \(\Lambda\). A posterior that curves sharply in a direction is confident there; a posterior that is nearly flat remains plastic there. Assumed-density filtering performs an exact update and then projects the result back onto a tractable family. Expectation propagation refines this projection through local moment matching. Online variational Bayes treats the previous posterior as the next prior and fits a new variational approximation as evidence arrives.
         </p>
         <figure class="visual">
           <img src="assets/04-curvature-compression.svg" alt="Three covariance contour diagrams compare a tilted full posterior, an axis-aligned diagonal approximation, and a thinner low-rank approximation.">
@@ -346,7 +532,7 @@
       </section>
 
       <section id="continual-answers">
-        <h2>4. Continual learning's four answers</h2>
+        <h2>5. Continual learning's four answers</h2>
         <p>
           Continual learning begins from the observation that sequential gradient training interferes with itself. A parameter vector that solves task one is pulled toward task two, and the movement often destroys the first solution. This is catastrophic forgetting. The broader stability-plasticity dilemma names the tradeoff: too much stability prevents learning, while too much plasticity erases it.
         </p>
@@ -356,6 +542,23 @@
             Four research traditions preserve different objects. Many modern systems combine them; the map is pedagogical rather than a complete taxonomy.
           </figcaption>
         </figure>
+        <p>
+          The Fisher information matrix makes the first answer precise. For model parameters \(\theta\), it measures expected squared sensitivity of the log likelihood:
+        </p>
+        <div class="equation-card">
+          \[
+            F
+            =
+            \mathbb E_{y\sim p_\theta}
+            \left[
+              \nabla_\theta\log p(y\mid\theta)
+              \nabla_\theta\log p(y\mid\theta)^\top
+            \right].
+          \]
+        </div>
+        <p>
+          Large Fisher entries identify directions in which small parameter movement would strongly change the learned distribution. EWC uses this quantity as an inexpensive stand-in for posterior curvature, usually after reducing it to a diagonal vector for scale.
+        </p>
         <div class="method-grid">
           <article class="method-card">
             <span class="tag">Parameter importance</span>
@@ -392,7 +595,7 @@
       </section>
 
       <section id="recursive-compression">
-        <h2>5. What recursion changes</h2>
+        <h2>6. What recursion changes</h2>
         <p>
           Compressing a complete dataset once is difficult enough. Continual adaptation usually does something harder: it compresses a state that was already compressed. The learner does not get to revisit all previous evidence and compute the best possible summary from scratch. It must update yesterday's approximate summary with today's evidence and compress again.
         </p>
@@ -403,7 +606,17 @@
           </figcaption>
         </figure>
         <p>
-          Matrix sketching gives a useful language for this distinction. A covariance, gradient-second-moment, or Hessian-like matrix may be approximated by a low-rank sketch. The Eckart-Young theorem explains why truncated singular value decomposition is optimal for a fixed matrix in Frobenius norm, while Mirsky's extension covers unitarily invariant norms. Frequent Directions and related streaming sketches maintain such a summary as rows arrive, using bounded memory.
+          Matrix sketching gives a useful language for this distinction. A covariance, gradient-second-moment, or Hessian-like matrix may be approximated by a low-rank sketch. For singular values \(\sigma_1\ge\sigma_2\ge\cdots\), the Eckart-Young theorem states that the best rank-\(k\) approximation \(B_k\) in Frobenius norm is the truncated singular value decomposition, with squared error
+        </p>
+        <div class="equation-card">
+          \[
+            \|H-B_k\|_F^2
+            =
+            \sum_{i>k}\sigma_i^2.
+          \]
+        </div>
+        <p>
+          Mirsky's extension covers unitarily invariant norms. Frequent Directions and related streaming sketches maintain such a summary as rows arrive, using bounded memory. Their exact algorithms differ, but the central compression choice is the same: retain the directions with the largest measured energy and discard or shrink the rest.
         </p>
         <p>
           Those guarantees are precise, but their object is often a matrix approximation error. Continual learning cares about a downstream quantity: future predictions, updates, uncertainty estimates, and decisions. A small Frobenius or spectral approximation error does not automatically imply small error in every future use. Conversely, a structurally biased sketch can be excellent for one query family and poor for another.
@@ -426,7 +639,7 @@
       </section>
 
       <section id="drift">
-        <h2>6. Why discarded directions return</h2>
+        <h2>7. Why discarded directions return</h2>
         <p>
           The most important consequence of recursive compression is easy to miss because it is quiet at first. Suppose a compression step discards curvature in direction \(v\). If the posterior never moves along \(v\), the loss may remain invisible. If later evidence pulls the posterior through \(v\), the discarded information suddenly affects the update.
         </p>
@@ -453,7 +666,7 @@
       </section>
 
       <section id="information-limits">
-        <h2>7. Information-theoretic limits</h2>
+        <h2>8. Information-theoretic limits</h2>
         <p>
           Information theory explains why clever downstream computation cannot fully repair a bad compression. If experience \(X\) is compressed into a state \(Z\), and every later action \(Y\) is computed from \(Z\), then \(X \to Z \to Y\) is a Markov chain. The data-processing inequality gives
         </p>
@@ -472,7 +685,16 @@
           </figcaption>
         </figure>
         <p>
-          The information bottleneck adds a second lesson. A compressed representation is usually optimized for a specified target: keep what predicts \(Y\), discard the rest. That is sensible when \(Y\) is fixed. Continual adaptation violates the premise. Tomorrow's target may depend on details that were irrelevant to yesterday's target. Compression optimized too narrowly for the present can remove exactly the information needed later.
+          The information bottleneck adds a second lesson. It chooses a compressed state \(Z\) by trading compression against relevance for a specified target \(Y\), through an objective of the form
+        </p>
+        <div class="equation-card">
+          \[
+            \min_{p(z\mid x)}
+            I(X;Z)-\beta I(Z;Y),
+          \]
+        </div>
+        <p>
+          where larger \(\beta\) places more weight on target-relevant information. That is sensible when \(Y\) is fixed. Continual adaptation violates the premise. Tomorrow's target may depend on details that were irrelevant to yesterday's target. Compression optimized too narrowly for the present can remove exactly the information needed later.
         </p>
         <figure class="visual">
           <img src="assets/09-information-bottleneck.svg" alt="Two conceptual information-bottleneck frontiers show that the same compressed state can become less relevant when the target task changes.">
@@ -486,7 +708,7 @@
       </section>
 
       <section id="adaptability">
-        <h2>8. Prediction versus adaptability</h2>
+        <h2>9. Prediction versus adaptability</h2>
         <p>
           A compressed state can be excellent at reproducing current behavior while remaining poor at supporting change. Distillation illustrates the distinction: preserving outputs on a chosen input distribution preserves behavior there, but it need not preserve the internal curvature, uncertainty, or causal distinctions required to adapt elsewhere. Replay preserves aspects of the data distribution, but finite samples may omit rare contingencies. Curvature methods preserve local sensitivity, but the approximation is anchored around old parameters.
         </p>
@@ -508,7 +730,7 @@
       </section>
 
       <section id="reading-guide">
-        <h2>9. A reading guide</h2>
+        <h2>10. A reading guide</h2>
         <p>
           The literature becomes easier to read if each method is reduced to three questions:
         </p>
@@ -526,6 +748,14 @@
           <li>
             Rudolf E. Kalman,
             <a href="https://doi.org/10.1115/1.3662552">A New Approach to Linear Filtering and Prediction Problems</a> (1960).
+          </li>
+          <li>
+            Bernard O. Koopman,
+            <a href="https://doi.org/10.1090/S0002-9947-1936-1501854-5">On Distributions Admitting a Sufficient Statistic</a> (1936).
+          </li>
+          <li>
+            Luke Tierney and Joseph B. Kadane,
+            <a href="https://doi.org/10.1080/01621459.1986.10478240">Accurate Approximations for Posterior Moments and Marginal Densities</a> (1986).
           </li>
           <li>
             Thomas Minka,
