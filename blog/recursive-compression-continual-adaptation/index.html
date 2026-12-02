@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="A visual introduction to recursive compression, Bayesian memory, continual learning, and the information-theoretic limits of adaptation."
+    >
+    <title>Recursive Compression and the Limits of Continual Adaptation - Clementine Yang</title>
+    <meta property="og:title" content="Recursive Compression and the Limits of Continual Adaptation">
+    <meta property="og:description" content="A visual introduction to recursive compression, Bayesian memory, continual learning, and the limits of adaptation.">
+    <meta property="og:image" content="https://clementiney.github.io/blog/recursive-compression-continual-adaptation/assets/01-memory-bottleneck.png">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css?v=20261126-cursor">
+    <link rel="stylesheet" href="/cursor.css?v=20261126-cursor">
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["\\(", "\\)"]],
+          displayMath: [["\\[", "\\]"]],
+        },
+      };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <style>
+      .recursive-compression {
+        --rc-ink: #302c35;
+        --rc-muted: #6f6572;
+        --rc-beige: #f4ead9;
+        --rc-panel: #fffaf2;
+        --rc-pink: #e87ea1;
+        --rc-pink-dark: #ad4d73;
+        --rc-cyan: #22b8c7;
+        --rc-cyan-dark: #087f8d;
+        --rc-baby: #a9dcef;
+        --rc-baby-dark: #4d94b5;
+        --rc-border: #d7c7b3;
+        background:
+          radial-gradient(circle at 96% 3%, rgba(169, 220, 239, 0.42), transparent 21rem),
+          radial-gradient(circle at 1% 22%, rgba(232, 126, 161, 0.12), transparent 18rem),
+          var(--rc-panel);
+        color: var(--rc-ink);
+      }
+
+      .recursive-compression h1 {
+        max-width: 790px;
+        font-size: clamp(2.15rem, 6vw, 4.2rem);
+        letter-spacing: -0.045em;
+        line-height: 0.98;
+      }
+
+      .recursive-compression .lede {
+        max-width: 770px;
+        color: var(--rc-muted);
+        font-size: 1.17rem;
+      }
+
+      .recursive-compression .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin: 0.5rem 0 1rem;
+        color: var(--rc-pink-dark);
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .recursive-compression .kicker::before {
+        display: inline-block;
+        width: 2.2rem;
+        height: 0.25rem;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--rc-pink), var(--rc-cyan), var(--rc-baby));
+        content: "";
+      }
+
+      .recursive-compression h2 {
+        border-bottom-color: var(--rc-border);
+        font-size: 1.62rem;
+        letter-spacing: -0.02em;
+      }
+
+      .recursive-compression h2::after {
+        display: block;
+        width: 4.4rem;
+        height: 0.2rem;
+        margin-top: 0.25rem;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--rc-pink), var(--rc-cyan));
+        content: "";
+      }
+
+      .recursive-compression .toc {
+        background: rgba(244, 234, 217, 0.72);
+      }
+
+      .recursive-compression .toc ol {
+        columns: 2;
+        column-gap: 2rem;
+      }
+
+      .visual {
+        margin: 1.55rem 0 1.8rem;
+        border: 1px solid var(--rc-border);
+        border-radius: 18px;
+        background: #fffdf8;
+        padding: 0.75rem;
+        box-shadow: 0 16px 42px rgba(82, 61, 45, 0.08);
+      }
+
+      .visual img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+      }
+
+      .visual figcaption {
+        border-left: 3px solid var(--rc-pink);
+        margin: 0.72rem 0.2rem 0.15rem;
+        padding-left: 0.85rem;
+        color: var(--rc-muted);
+        font-size: 0.91rem;
+        line-height: 1.5;
+      }
+
+      .key-idea,
+      .careful {
+        margin: 1.25rem 0;
+        border-radius: 14px;
+        padding: 1rem 1.1rem;
+      }
+
+      .key-idea {
+        border: 1px solid rgba(34, 184, 199, 0.42);
+        background: rgba(169, 220, 239, 0.24);
+      }
+
+      .careful {
+        border: 1px solid rgba(232, 126, 161, 0.42);
+        background: rgba(232, 126, 161, 0.10);
+      }
+
+      .key-idea strong,
+      .careful strong {
+        color: var(--rc-cyan-dark);
+      }
+
+      .careful strong {
+        color: var(--rc-pink-dark);
+      }
+
+      .equation-card {
+        overflow-x: auto;
+        margin: 1.25rem 0;
+        border: 1px solid var(--rc-border);
+        border-radius: 14px;
+        background: rgba(244, 234, 217, 0.55);
+        padding: 0.8rem 1rem;
+      }
+
+      .method-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem;
+        margin: 1.3rem 0 1.6rem;
+      }
+
+      .method-card {
+        border: 1px solid var(--rc-border);
+        border-radius: 14px;
+        background: rgba(255, 253, 248, 0.78);
+        padding: 1rem;
+      }
+
+      .method-card h3 {
+        margin-top: 0;
+      }
+
+      .method-card p:last-child {
+        margin-bottom: 0;
+      }
+
+      .tag {
+        display: inline-block;
+        margin-bottom: 0.5rem;
+        border-radius: 999px;
+        background: var(--rc-beige);
+        padding: 0.18rem 0.55rem;
+        color: var(--rc-muted);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .recursive-compression .references {
+        font-size: 0.94rem;
+      }
+
+      .recursive-compression .references li {
+        margin-bottom: 0.7rem;
+      }
+
+      @media (max-width: 680px) {
+        .recursive-compression .toc ol,
+        .method-grid {
+          grid-template-columns: 1fr;
+          columns: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-title" href="/" aria-label="Clementine Yang home">Clementine Yang</a>
+      <nav aria-label="Primary navigation">
+        <a href="/blog/">Blog</a>
+        <a href="/research/">Research</a>
+        <a href="/talks/">Talks</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main class="post recursive-compression">
+      <p class="meta"><a href="/blog/">Blog</a> / December 2026</p>
+      <p class="kicker">Visual primer</p>
+      <h1>Recursive Compression and the Limits of Continual Adaptation</h1>
+      <p class="lede">
+        A continual learner cannot carry its past unchanged. It must compress experience into a state small enough to keep, update that state as new evidence arrives, and trust that the compressed past will still support a future it cannot yet anticipate. This primer explains where that idea comes from, how different literatures answer it, and why preserving a prediction is easier than preserving the ability to adapt.
+      </p>
+
+      <section class="toc" aria-labelledby="contents">
+        <h2 id="contents">Contents</h2>
+        <ol>
+          <li><a href="#small-suitcase">The small suitcase problem</a></li>
+          <li><a href="#exact-recursion">When compression is exact</a></li>
+          <li><a href="#posterior-shape">Posteriors are shapes, not points</a></li>
+          <li><a href="#continual-answers">Continual learning's four answers</a></li>
+          <li><a href="#recursive-compression">What recursion changes</a></li>
+          <li><a href="#drift">Why discarded directions return</a></li>
+          <li><a href="#information-limits">Information-theoretic limits</a></li>
+          <li><a href="#adaptability">Prediction versus adaptability</a></li>
+          <li><a href="#reading-guide">A reading guide</a></li>
+        </ol>
+      </section>
+
+      <section id="small-suitcase">
+        <h2>1. The small suitcase problem</h2>
+        <p>
+          Imagine a learner walking through a sequence of environments with a small suitcase. Each environment leaves behind evidence: examples, measurements, gradients, outcomes, corrections. The learner cannot pack every object, so it keeps a compressed trace—a few sufficient statistics if they exist, otherwise a set of examples, curvature directions, parameter constraints, or behavioral responses.
+        </p>
+        <p>
+          The crucial feature of continual learning is that the packing decision happens before the learner knows the next question. A state that is adequate for today's prediction may not contain the information needed for tomorrow's adaptation. The memory problem is therefore not only retrospective. It is prospective.
+        </p>
+        <figure class="visual">
+          <img src="assets/01-memory-bottleneck.svg" alt="Tasks arrive as a stream, pass through a finite-memory bottleneck, and become a compressed state that must answer future tasks and questions.">
+          <figcaption>
+            Continual adaptation turns memory into a bottleneck. The compressed state must serve future evidence and future queries, not only reconstruct the past. Figure created for this primer as a conceptual schematic.
+          </figcaption>
+        </figure>
+        <p>
+          This is the common thread connecting several literatures that often use different vocabularies. Recursive Bayesian estimation calls the suitcase a posterior state. Continual learning calls it memory, replay, importance weights, prompts, or constraints. Sketching calls it a summary or a linear measurement. Information theory asks what any such summary can possibly preserve.
+        </p>
+        <div class="key-idea">
+          <strong>The organizing question.</strong> What object must persist if the learner is not only to remember what it already knows, but also to change correctly when new evidence arrives?
+        </div>
+      </section>
+
+      <section id="exact-recursion">
+        <h2>2. When compression is exact</h2>
+        <p>
+          The cleanest answer comes from recursive estimation. In linear Gaussian systems, the past can be compressed without loss because the model admits sufficient statistics. Kalman filtering carries a Gaussian belief state—a mean and covariance—rather than every measurement. Recursive least squares carries the accumulated normal equations rather than every input-output pair.
+        </p>
+        <p>
+          In Gaussian regression with fixed features \(a(x)\) and unit noise precision, each block contributes a precision-like matrix and a linear vector:
+        </p>
+        <div class="equation-card">
+          \[
+            \Lambda_t = A_t^\top A_t,
+            \qquad
+            \eta_t = A_t^\top y_t.
+          \]
+          After \(t\) blocks, exact accumulation is only
+          \[
+            H_t=\sum_{j\le t}\Lambda_j,
+            \qquad
+            c_t=\sum_{j\le t}\eta_j.
+          \]
+        </div>
+        <p>
+          These quantities are smaller than the raw data when many examples share a fixed feature space. More importantly, they are sufficient for the same inference problem: once they are known, the original rows of the data matrix are no longer needed for exact posterior computation in that fixed model.
+        </p>
+        <figure class="visual">
+          <img src="assets/00-exact-accumulation.svg" alt="Nested posterior uncertainty contours shrink as new task blocks add precision.">
+          <figcaption>
+            Exact accumulation is additive: each new block adds precision, so posterior uncertainty contracts without discarding earlier evidence. The contours are schematic and assume a fixed linear-Gaussian model.
+          </figcaption>
+        </figure>
+        <figure class="visual">
+          <img src="assets/03-sufficient-statistics.svg" alt="A scatter of examples is compressed into a Gaussian summary and then represented by accumulated curvature matrices.">
+          <figcaption>
+            A sufficient statistic is lossless relative to a fixed question. It is not universally lossless: change the model class, the query, or the future use, and the discarded details can matter again. Matrix tiles are illustrative.
+          </figcaption>
+        </figure>
+        <p>
+          This exact case teaches two opposite lessons. The optimistic lesson is that compression need not mean approximation: sometimes the data really do collapse into a small state. The cautionary lesson is that such sufficiency is fragile. Nonlinear likelihoods, changing feature maps, nonstationary environments, and open-ended future queries destroy the assumptions that made the statistic sufficient.
+        </p>
+        <p>
+          Recursive least squares and Kalman filtering therefore provide the idealized reference point. Later methods can be read as attempts to preserve some fragment of that ideal when exact sufficiency is no longer available.
+        </p>
+      </section>
+
+      <section id="posterior-shape">
+        <h2>3. Posteriors are shapes, not points</h2>
+        <p>
+          A Bayesian posterior is often introduced as a distribution, but in continual adaptation it helps to picture it as a shape. The mean is the current best guess. The covariance—or equivalently the precision—says which directions are stiff, which directions remain uncertain, and how parameters covary.
+        </p>
+        <p>
+          Laplace approximation compresses a nonlinear posterior into a Gaussian centered at a mode, using local curvature as the covariance estimate. Assumed-density filtering performs an exact update and then projects the result back onto a tractable family. Expectation propagation refines this projection through local moment matching. Online variational Bayes treats the previous posterior as the next prior and fits a new variational approximation as evidence arrives.
+        </p>
+        <figure class="visual">
+          <img src="assets/04-curvature-compression.svg" alt="Three covariance contour diagrams compare a tilted full posterior, an axis-aligned diagonal approximation, and a thinner low-rank approximation.">
+          <figcaption>
+            Curvature compression is geometric. A diagonal approximation may lose coupling; a low-rank approximation may preserve dominant directions while simplifying the tail. These contours are schematic, not empirical fits.
+          </figcaption>
+        </figure>
+        <p>
+          These methods differ in their projections, yet they share a recursive pattern:
+        </p>
+        <ol>
+          <li>carry forward a tractable posterior state,</li>
+          <li>combine it with new evidence,</li>
+          <li>project the result back into the tractable family,</li>
+          <li>discard what the projection cannot represent.</li>
+        </ol>
+        <p>
+          The same pattern appears in sparse Gaussian process methods, but the memory object changes. Instead of storing only parameter curvature, sparse methods retain inducing points or pseudo-data. Streaming sparse Gaussian process approximations make the online nature of that choice explicit: a small set of representative inputs becomes the compressed trace of a much larger data stream. Memory-based dual Gaussian processes use the dual form of sparse variational inference to control accumulated posterior, hyperparameter, and inducing-point error. Low-rank extended Kalman filtering takes the complementary parametric route, maintaining a diagonal-plus-low-rank posterior precision so that each online update remains linear in the number of network parameters.
+        </p>
+        <div class="careful">
+          <strong>A useful distinction.</strong> A Gaussian approximation can preserve the current mean while distorting covariance, tail behavior, or curvature away from the mode. Looking correct at the current point is not the same as carrying the correct shape.
+        </div>
+      </section>
+
+      <section id="continual-answers">
+        <h2>4. Continual learning's four answers</h2>
+        <p>
+          Continual learning begins from the observation that sequential gradient training interferes with itself. A parameter vector that solves task one is pulled toward task two, and the movement often destroys the first solution. This is catastrophic forgetting. The broader stability-plasticity dilemma names the tradeoff: too much stability prevents learning, while too much plasticity erases it.
+        </p>
+        <figure class="visual">
+          <img src="assets/05-literature-map.svg" alt="A map of four continual learning literatures: Bayesian filtering, regularization, rehearsal, and architecture plus update constraints.">
+          <figcaption>
+            Four research traditions preserve different objects. Many modern systems combine them; the map is pedagogical rather than a complete taxonomy.
+          </figcaption>
+        </figure>
+        <div class="method-grid">
+          <article class="method-card">
+            <span class="tag">Parameter importance</span>
+            <h3>Protect what mattered</h3>
+            <p>
+              Elastic Weight Consolidation estimates important parameters with a Fisher approximation and penalizes movement away from them. Synaptic Intelligence accumulates an online importance measure from each parameter's contribution to reducing loss. Memory here is a quadratic penalty centered on an old solution.
+            </p>
+          </article>
+          <article class="method-card">
+            <span class="tag">Behavior</span>
+            <h3>Preserve what the model would say</h3>
+            <p>
+              Learning without Forgetting keeps the new model's outputs close to the old model's outputs on new inputs. The internal parameters can reorganize, but the response surface is anchored. Memory here is functional rather than parametric.
+            </p>
+          </article>
+          <article class="method-card">
+            <span class="tag">Data</span>
+            <h3>Keep examples or substitutes for examples</h3>
+            <p>
+              Experience replay stores a subset of past examples. Coreset methods choose representative weighted samples. Generative replay stores a generator that can manufacture pseudo-examples. Memory here is closest to the original data stream.
+            </p>
+          </article>
+          <article class="method-card">
+            <span class="tag">Updates and capacity</span>
+            <h3>Constrain movement or add capacity</h3>
+            <p>
+              GEM-style methods constrain new gradients using gradients computed on episodic memory. Progressive networks, adapters, and prompt-based systems allocate task-specific capacity so that new learning does not overwrite old parameters. Memory here lives in architecture or update geometry.
+            </p>
+          </article>
+        </div>
+        <p>
+          These are not merely different engineering tricks. They are different answers to the compression question. EWC asks which parameter directions must remain stiff. Distillation asks which input-output behavior must remain invariant. Replay asks which samples are most informative. Architectural methods ask whether interference can be avoided by not sharing all parameters in the first place.
+        </p>
+      </section>
+
+      <section id="recursive-compression">
+        <h2>5. What recursion changes</h2>
+        <p>
+          Compressing a complete dataset once is difficult enough. Continual adaptation usually does something harder: it compresses a state that was already compressed. The learner does not get to revisit all previous evidence and compute the best possible summary from scratch. It must update yesterday's approximate summary with today's evidence and compress again.
+        </p>
+        <figure class="visual">
+          <img src="assets/02-recursive-loop.svg" alt="A circular loop of observing, combining, compressing, and carrying forward, with discarded components leaving the loop.">
+          <figcaption>
+            Recursive compression is a loop, not a single projection. The input to the next compression already contains earlier approximation error, so local decisions can have long-lived consequences.
+          </figcaption>
+        </figure>
+        <p>
+          Matrix sketching gives a useful language for this distinction. A covariance, gradient-second-moment, or Hessian-like matrix may be approximated by a low-rank sketch. The Eckart-Young theorem explains why truncated singular value decomposition is optimal for a fixed matrix in Frobenius norm, while Mirsky's extension covers unitarily invariant norms. Frequent Directions and related streaming sketches maintain such a summary as rows arrive, using bounded memory.
+        </p>
+        <p>
+          Those guarantees are precise, but their object is often a matrix approximation error. Continual learning cares about a downstream quantity: future predictions, updates, uncertainty estimates, and decisions. A small Frobenius or spectral approximation error does not automatically imply small error in every future use. Conversely, a structurally biased sketch can be excellent for one query family and poor for another.
+        </p>
+        <div class="equation-card">
+          \[
+            \text{one-shot:}\quad
+            \operatorname{compress}(D_{1:t})
+          \]
+          \[
+            \text{recursive:}\quad
+            \operatorname{compress}\!\left(
+              \operatorname{compress}(\cdots \operatorname{compress}(D_1)\cdots),D_t
+            \right)
+          \]
+        </div>
+        <p>
+          These two expressions agree only under strong exactness or composability conditions. In general, recursion introduces path dependence: the order of evidence matters because the compressor's earlier choices constrain what later evidence can correct.
+        </p>
+      </section>
+
+      <section id="drift">
+        <h2>6. Why discarded directions return</h2>
+        <p>
+          The most important consequence of recursive compression is easy to miss because it is quiet at first. Suppose a compression step discards curvature in direction \(v\). If the posterior never moves along \(v\), the loss may remain invisible. If later evidence pulls the posterior through \(v\), the discarded information suddenly affects the update.
+        </p>
+        <figure class="visual">
+          <img src="assets/06-drift-residual-geometry.svg" alt="A preserved horizontal direction and a discarded vertical direction, with posterior anchors moving through the plane.">
+          <figcaption>
+            Compression error is activated by motion. A residual direction can remain harmless while the posterior stays away from it, then matter when later adaptation passes through it.
+          </figcaption>
+        </figure>
+        <p>
+          In simplified linear-algebraic form, let \(R_j\) denote what compression discarded at step \(j\), and let \(m_j\) denote the posterior location at that time. A mean discrepancy evaluated after movement to \(m_t\) can contain terms of the form
+        </p>
+        <div class="equation-card">
+          \[
+            \sum_j R_j(m_t-m_j).
+          \]
+        </div>
+        <p>
+          This expression is not a universal law of continual learning. It is a useful geometric motif. Error depends on two factors multiplied together: what was discarded, and how far the learner has since moved. Large residuals may be harmless under small or well-aligned drift. Small residuals may become important under large drift.
+        </p>
+        <p>
+          This perspective also clarifies why local mean preservation is incomplete. A compressor can arrange for the current posterior mean to remain unchanged immediately after compression. That choice prevents an instantaneous jump, but it does not restore curvature needed for future movement. The learner is stable at the anchor and less reliable away from it.
+        </p>
+      </section>
+
+      <section id="information-limits">
+        <h2>7. Information-theoretic limits</h2>
+        <p>
+          Information theory explains why clever downstream computation cannot fully repair a bad compression. If experience \(X\) is compressed into a state \(Z\), and every later action \(Y\) is computed from \(Z\), then \(X \to Z \to Y\) is a Markov chain. The data-processing inequality gives
+        </p>
+        <div class="equation-card">
+          \[
+            I(X;Z)\ge I(X;Y).
+          \]
+        </div>
+        <p>
+          Processing cannot increase information about the original experience. If the compression step failed to retain a distinction, no later algorithm can infer it from the compressed state alone.
+        </p>
+        <figure class="visual">
+          <img src="assets/07-two-histories.svg" alt="Two different histories merge into the same compressed memory, receive the same new evidence, and require different exact continuations.">
+          <figcaption>
+            Two different pasts can map to the same memory state. If their exact continuations differ after the same future evidence, a learner with only the shared memory cannot be correct for both.
+          </figcaption>
+        </figure>
+        <p>
+          The information bottleneck adds a second lesson. A compressed representation is usually optimized for a specified target: keep what predicts \(Y\), discard the rest. That is sensible when \(Y\) is fixed. Continual adaptation violates the premise. Tomorrow's target may depend on details that were irrelevant to yesterday's target. Compression optimized too narrowly for the present can remove exactly the information needed later.
+        </p>
+        <figure class="visual">
+          <img src="assets/09-information-bottleneck.svg" alt="Two conceptual information-bottleneck frontiers show that the same compressed state can become less relevant when the target task changes.">
+          <figcaption>
+            Compression quality is target-dependent. The frontier is conceptual rather than measured mutual information; it shows why a representation optimized for one task need not be well placed for the next one.
+          </figcaption>
+        </figure>
+        <p>
+          This is the deep tension in adaptive memory. Compression is necessary because memory is finite. Compression is dangerous because relevance is not stationary. The learner must choose what is important before the future has revealed what will be important.
+        </p>
+      </section>
+
+      <section id="adaptability">
+        <h2>8. Prediction versus adaptability</h2>
+        <p>
+          A compressed state can be excellent at reproducing current behavior while remaining poor at supporting change. Distillation illustrates the distinction: preserving outputs on a chosen input distribution preserves behavior there, but it need not preserve the internal curvature, uncertainty, or causal distinctions required to adapt elsewhere. Replay preserves aspects of the data distribution, but finite samples may omit rare contingencies. Curvature methods preserve local sensitivity, but the approximation is anchored around old parameters.
+        </p>
+        <figure class="visual">
+          <img src="assets/08-memory-frontier.svg" alt="Three conceptual curves showing ideal sufficient summaries, one-shot compression, and recursive recompression as memory budget increases.">
+          <figcaption>
+            The frontier is conceptual rather than empirical. Its point is the distinction between preserving information for today's prediction and preserving information that future adaptation can use.
+          </figcaption>
+        </figure>
+        <p>
+          Adaptability is therefore a different resource from accuracy. Accuracy asks whether the current state answers current questions correctly. Adaptability asks whether the state still contains enough structure to revise those answers under evidence that has not yet arrived.
+        </p>
+        <p>
+          This distinction suggests a more demanding way to evaluate continual learning systems. Test not only what the model remembers after training, but also what it can still learn after memory compression. Probe counterfactual evidence, rare contingencies, covariance structure, and adaptation in directions that were unimportant at compression time. A method can pass ordinary retention tests while failing these prospective tests.
+        </p>
+        <div class="key-idea">
+          <strong>The central lesson.</strong> Recursive compression should be judged by the futures it preserves, not only by the past it reconstructs.
+        </div>
+      </section>
+
+      <section id="reading-guide">
+        <h2>9. A reading guide</h2>
+        <p>
+          The literature becomes easier to read if each method is reduced to three questions:
+        </p>
+        <ol>
+          <li><strong>Representation:</strong> what exactly is stored—examples, moments, curvature, outputs, constraints, prompts, or parameters?</li>
+          <li><strong>Projection:</strong> what is discarded at each update, and is the projection exact, locally optimal, randomized, or heuristic?</li>
+          <li><strong>Future use:</strong> which future query is the memory intended to support—retention, calibration, fast adaptation, uncertainty, deletion, or transfer?</li>
+        </ol>
+        <p>
+          Once those answers are explicit, many apparent disagreements become choices about memory objects. No single object dominates every setting because the future use differs. The open research problem is to design compressed states whose retained information is matched to adaptation itself, not merely to reconstruction or stationary prediction.
+        </p>
+
+        <h3>Core recursive estimation and Bayesian approximation</h3>
+        <ol class="references">
+          <li>
+            Rudolf E. Kalman,
+            <a href="https://doi.org/10.1115/1.3662552">A New Approach to Linear Filtering and Prediction Problems</a> (1960).
+          </li>
+          <li>
+            Thomas Minka,
+            <a href="https://tminka.github.io/papers/ep/">Expectation Propagation for Approximate Bayesian Inference</a> (2001).
+          </li>
+          <li>
+            Tamara Broderick, Nicholas Boyd, Andre Wibisono, Ashia Wilson, and Michael I. Jordan,
+            <a href="https://arxiv.org/abs/1307.6769">Streaming Variational Bayes</a> (NeurIPS 2013).
+          </li>
+          <li>
+            Cuong V. Nguyen, Yingzhen Li, Thang D. Bui, and Richard E. Turner,
+            <a href="https://arxiv.org/abs/1710.10628">Variational Continual Learning</a> (ICLR 2018).
+          </li>
+          <li>
+            Thang D. Bui, Cuong V. Nguyen, and Richard E. Turner,
+            <a href="https://arxiv.org/abs/1705.07131">Streaming Sparse Gaussian Process Approximations</a> (NeurIPS 2017).
+          </li>
+          <li>
+            Paul Edmund Chang, Prakhar Verma, S. T. John, Arno Solin, and Mohammad Emtiyaz Khan,
+            <a href="https://proceedings.mlr.press/v202/chang23a.html">Memory-Based Dual Gaussian Processes for Sequential Learning</a> (ICML 2023).
+          </li>
+          <li>
+            Peter G. Chang, Gerardo Durán-Martín, Alex Shestopaloff, Matt Jones, and Kevin Patrick Murphy,
+            <a href="https://proceedings.mlr.press/v232/chang23a.html">Low-Rank Extended Kalman Filtering for Online Learning of Neural Networks from Streaming Data</a> (CoLLAs 2023).
+          </li>
+        </ol>
+
+        <h3>Continual learning</h3>
+        <ol class="references">
+          <li>
+            Michael McCloskey and Neal J. Cohen,
+            <a href="https://doi.org/10.1016/S0079-7421(08)60536-8">Catastrophic Interference in Connectionist Networks</a> (1989).
+          </li>
+          <li>
+            James Kirkpatrick et al.,
+            <a href="https://doi.org/10.1073/pnas.1611835114">Overcoming Catastrophic Forgetting in Neural Networks</a> (PNAS 2017).
+          </li>
+          <li>
+            Friedemann Zenke, Ben Poole, and Surya Ganguli,
+            <a href="https://proceedings.mlr.press/v70/zenke17a.html">Continual Learning Through Synaptic Intelligence</a> (ICML 2017).
+          </li>
+          <li>
+            Zhizhong Li and Derek Hoiem,
+            <a href="https://arxiv.org/abs/1606.09282">Learning without Forgetting</a> (ECCV 2016).
+          </li>
+          <li>
+            Sylvestre-Alvise Rebuffi et al.,
+            <a href="https://arxiv.org/abs/1611.07725">iCaRL: Incremental Classifier and Representation Learning</a> (CVPR 2017).
+          </li>
+          <li>
+            David Lopez-Paz and Marc'Aurelio Ranzato,
+            <a href="https://arxiv.org/abs/1706.08840">Gradient Episodic Memory for Continual Learning</a> (NeurIPS 2017).
+          </li>
+          <li>
+            Arslan Chaudhry, Marc'Aurelio Ranzato, Marcus Rohrbach, and Mohamed Elhoseiny,
+            <a href="https://arxiv.org/abs/1812.00420">Efficient Lifelong Learning with A-GEM</a> (ICLR 2019).
+          </li>
+          <li>
+            Andrei A. Rusu et al.,
+            <a href="https://arxiv.org/abs/1606.04671">Progressive Neural Networks</a> (2016).
+          </li>
+        </ol>
+
+        <h3>Compression, sketching, and information limits</h3>
+        <ol class="references">
+          <li>
+            Carl Eckart and Gale Young,
+            <a href="https://doi.org/10.1007/BF02288367">The Approximation of One Matrix by Another of Lower Rank</a> (1936).
+          </li>
+          <li>
+            William B. Johnson and Joram Lindenstrauss,
+            <a href="https://doi.org/10.1090/conm/026/737400">Extensions of Lipschitz Mappings into a Hilbert Space</a> (1984).
+          </li>
+          <li>
+            Mina Ghashami, Edo Liberty, Jeff M. Phillips, and David P. Woodruff,
+            <a href="https://arxiv.org/abs/1501.01711">Frequent Directions: Simple and Deterministic Matrix Sketching</a> (2016).
+          </li>
+          <li>
+            Naftali Tishby, Fernando C. Pereira, and William Bialek,
+            <a href="https://arxiv.org/abs/physics/0004057">The Information Bottleneck Method</a> (2000).
+          </li>
+          <li>
+            Thomas M. Cover and Joy A. Thomas,
+            <em>Elements of Information Theory</em>, for the data-processing inequality and mutual-information background.
+          </li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>
+      <p>Contents licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+    </footer>
+  </body>
+</html>
