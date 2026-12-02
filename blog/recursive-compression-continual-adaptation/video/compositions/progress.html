@@ -1,0 +1,41 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #progress-track {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      bottom: 38px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(48, 44, 53, 0.12);
+      overflow: hidden;
+    }
+    #progress-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e87ea1, #22b8c7, #a9dcef);
+    }
+  </style>
+  <div id="root" data-composition-id="progress" data-width="1920" data-height="1080">
+    <div id="progress-track" data-layout-ignore>
+      <div id="progress-fill"></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#progress-fill",
+      { scaleX: 0, transformOrigin: "left center" },
+      { scaleX: 1, duration: 42.2, ease: "none" },
+      0,
+    );
+    window.__timelines["progress"] = tl;
+    tl.seek(0);
+  </script>
+</template>

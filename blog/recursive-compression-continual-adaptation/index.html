@@ -102,6 +102,29 @@
         column-gap: 2rem;
       }
 
+      .video-hero {
+        margin: 2rem 0 2.2rem;
+        overflow: hidden;
+        border: 1px solid var(--rc-border);
+        border-radius: 22px;
+        background: #fffdf8;
+        box-shadow: 0 20px 54px rgba(82, 61, 45, 0.12);
+      }
+
+      .video-hero video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--rc-beige);
+      }
+
+      .video-hero figcaption {
+        border-top: 1px solid var(--rc-border);
+        padding: 0.75rem 1rem;
+        color: var(--rc-muted);
+        font-size: 0.92rem;
+      }
+
       .visual {
         margin: 1.55rem 0 1.8rem;
         border: 1px solid var(--rc-border);
@@ -232,6 +255,20 @@
       <p class="lede">
         A continual learner cannot carry its past unchanged. It must compress experience into a state small enough to keep, update that state as new evidence arrives, and trust that the compressed past will still support a future it cannot yet anticipate. This primer explains where that idea comes from, how different literatures answer it, and why preserving a prediction is easier than preserving the ability to adapt.
       </p>
+
+      <figure class="video-hero">
+        <video
+          controls
+          preload="metadata"
+          playsinline
+          poster="assets/recursive-compression-intuition-poster.jpg"
+          src="assets/recursive-compression-intuition.mp4"
+          aria-label="Short animated primer on recursive compression and continual adaptation"
+        ></video>
+        <figcaption>
+          A 47-second Manim and HyperFrames introduction to the recursion, exact sufficient memory, compression residuals, and posterior drift developed below.
+        </figcaption>
+      </figure>
 
       <section class="toc" aria-labelledby="contents">
         <h2 id="contents">Contents</h2>

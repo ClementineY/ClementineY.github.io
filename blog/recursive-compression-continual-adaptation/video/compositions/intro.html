@@ -1,0 +1,193 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 82% 20%, rgba(169, 220, 239, 0.55), transparent 29%),
+        radial-gradient(circle at 14% 78%, rgba(232, 126, 161, 0.19), transparent 24%),
+        #f4ead9;
+      color: #302c35;
+      font-family: Inter, sans-serif;
+    }
+    #intro-inner {
+      position: absolute;
+      inset: 0;
+      padding: 118px 150px;
+    }
+    .intro-kicker {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      color: #ad4d73;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .intro-kicker::before {
+      content: "";
+      width: 74px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e87ea1, #22b8c7, #a9dcef);
+    }
+    #intro-title {
+      width: 900px;
+      margin-top: 42px;
+      font-size: 118px;
+      line-height: 0.96;
+      letter-spacing: -0.065em;
+      font-weight: 800;
+    }
+    #intro-subtitle {
+      width: 760px;
+      margin-top: 34px;
+      color: #6f6572;
+      font-size: 42px;
+      line-height: 1.25;
+      font-weight: 450;
+    }
+    #memory-demo {
+      position: absolute;
+      right: 150px;
+      bottom: 142px;
+      width: 620px;
+      height: 330px;
+    }
+    .evidence {
+      position: absolute;
+      left: 0;
+      width: 96px;
+      height: 66px;
+      display: grid;
+      place-items: center;
+      border: 3px solid #22b8c7;
+      border-radius: 18px;
+      background: rgba(255, 250, 242, 0.94);
+      color: #087f8d;
+      font-size: 31px;
+      font-weight: 800;
+    }
+    .evidence.pink {
+      border-color: #e87ea1;
+      color: #ad4d73;
+    }
+    .evidence.blue {
+      border-color: #4d94b5;
+      color: #4d94b5;
+    }
+    #evidence-1 { top: 24px; }
+    #evidence-2 { top: 126px; }
+    #evidence-3 { top: 228px; }
+    #demo-arrow {
+      position: absolute;
+      left: 126px;
+      top: 146px;
+      width: 146px;
+      height: 8px;
+      border-radius: 999px;
+      background: #6f6572;
+    }
+    #demo-arrow::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: -11px;
+      border-left: 25px solid #6f6572;
+      border-top: 15px solid transparent;
+      border-bottom: 15px solid transparent;
+    }
+    #memory-card {
+      position: absolute;
+      right: 0;
+      top: 68px;
+      width: 292px;
+      height: 174px;
+      border: 4px solid #087f8d;
+      border-radius: 30px;
+      background: rgba(255, 250, 242, 0.96);
+      box-shadow: 0 26px 70px rgba(48, 44, 53, 0.13);
+    }
+    #memory-card .memory-title {
+      position: absolute;
+      left: 34px;
+      top: 32px;
+      font-size: 35px;
+      font-weight: 800;
+    }
+    #memory-card .memory-formula {
+      position: absolute;
+      left: 34px;
+      top: 96px;
+      color: #ad4d73;
+      font-family: "Times New Roman", serif;
+      font-size: 38px;
+      font-style: italic;
+    }
+    #intro-equation {
+      position: absolute;
+      left: 150px;
+      bottom: 112px;
+      color: #6f6572;
+      font-family: "Times New Roman", serif;
+      font-size: 42px;
+      font-style: italic;
+    }
+  </style>
+  <div id="root" data-composition-id="intro" data-width="1920" data-height="1080">
+    <div id="intro-inner">
+      <div id="intro-kicker" class="intro-kicker">Visual primer</div>
+      <h1 id="intro-title">Recursive compression</h1>
+      <p id="intro-subtitle">Why finite memory changes what a continual learner can become</p>
+      <div id="intro-equation">H<sub>t</sub> = Σ<sub>j≤t</sub> Λ<sub>j</sub></div>
+      <div id="memory-demo" data-layout-ignore>
+        <div id="evidence-1" class="evidence">D₁</div>
+        <div id="evidence-2" class="evidence pink">D₂</div>
+        <div id="evidence-3" class="evidence blue">D₃</div>
+        <div id="demo-arrow"></div>
+        <div id="memory-card">
+          <div class="memory-title">memory</div>
+          <div class="memory-formula">(H<sub>t</sub>, c<sub>t</sub>)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#intro-subtitle",
+      { y: 42, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.62, ease: "power4.out" },
+      0.92,
+    );
+    tl.fromTo(
+      ["#evidence-1", "#evidence-2", "#evidence-3"],
+      { x: -70, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.46, stagger: 0.13, ease: "power4.out" },
+      1.35,
+    );
+    tl.fromTo(
+      "#demo-arrow",
+      { scaleX: 0, transformOrigin: "left center", opacity: 0 },
+      { scaleX: 1, opacity: 1, duration: 0.38, ease: "power3.out" },
+      2.0,
+    );
+    tl.fromTo(
+      "#memory-card",
+      { scale: 0.86, opacity: 0 },
+      { scale: 1, opacity: 1, duration: 0.56, ease: "back.out(1.45)" },
+      2.28,
+    );
+    tl.fromTo(
+      "#intro-equation",
+      { y: 32, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.5, ease: "power4.out" },
+      2.8,
+    );
+    tl.to("#intro-inner", { x: -520, opacity: 0, duration: 0.45, ease: "power4.in" }, 4.25);
+    window.__timelines["intro"] = tl;
+    tl.seek(0);
+  </script>
+</template>

@@ -1,0 +1,113 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(169, 220, 239, 0.5), transparent 30%),
+        radial-gradient(circle at 12% 80%, rgba(232, 126, 161, 0.17), transparent 27%),
+        rgba(244, 234, 217, 0.985);
+      color: #302c35;
+      font-family: Inter, sans-serif;
+    }
+    #end-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+    }
+    #end-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      color: #ad4d73;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    #end-kicker::before {
+      content: "";
+      width: 74px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e87ea1, #22b8c7, #a9dcef);
+    }
+    #end-line-one {
+      margin-top: 42px;
+      font-size: 76px;
+      line-height: 1.05;
+      letter-spacing: -0.045em;
+      font-weight: 800;
+    }
+    #end-line-two {
+      margin-top: 12px;
+      color: #087f8d;
+      font-size: 76px;
+      line-height: 1.05;
+      letter-spacing: -0.045em;
+      font-weight: 800;
+    }
+    #end-formula {
+      margin-top: 48px;
+      padding: 24px 42px;
+      border: 3px solid #d7c7b3;
+      border-radius: 24px;
+      background: rgba(255, 250, 242, 0.86);
+      color: #ad4d73;
+      font-family: "Times New Roman", serif;
+      font-size: 52px;
+      font-style: italic;
+    }
+    #end-post-title {
+      margin-top: 50px;
+      color: #6f6572;
+      font-size: 29px;
+      letter-spacing: 0.02em;
+    }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="end-inner">
+      <div id="end-kicker">The central lesson</div>
+      <div id="end-line-one">Memory is not what you store.</div>
+      <div id="end-line-two">It is what the future can still use.</div>
+      <div id="end-formula">Σ<sub>j</sub> R<sub>j</sub>(m<sub>t</sub> − m<sub>j</sub>)</div>
+      <div id="end-post-title">Recursive Compression and the Limits of Continual Adaptation</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#end-inner",
+      { y: 300, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.72, ease: "power4.out" },
+      0,
+    );
+    tl.fromTo(
+      "#end-line-two",
+      { y: 42, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.52, ease: "power4.out" },
+      0.55,
+    );
+    tl.fromTo(
+      "#end-formula",
+      { y: 34, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.48, ease: "power4.out" },
+      1.1,
+    );
+    tl.fromTo(
+      "#end-post-title",
+      { opacity: 0 },
+      { opacity: 1, duration: 0.42, ease: "power2.out" },
+      1.65,
+    );
+    window.__timelines["endcard"] = tl;
+    tl.seek(0);
+  </script>
+</template>
