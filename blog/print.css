@@ -1,0 +1,78 @@
+@page {
+  margin: 18mm;
+}
+
+html {
+  font-size: 10.5pt;
+}
+
+body {
+  max-width: none;
+  padding: 0;
+  background: white;
+  line-height: 1.45;
+}
+
+.site-header,
+.post-breadcrumb,
+.post-pdf,
+.post .video-hero,
+.post .kicker {
+  display: none;
+}
+
+.post,
+.post.recursive-compression {
+  border: 0;
+  padding: 0;
+  background: white;
+}
+
+.post h1 {
+  font-size: 24pt;
+  line-height: 1.12;
+}
+
+.post h1,
+.post h2,
+.post h3,
+.post h4 {
+  break-after: avoid;
+}
+
+.post .references ol,
+.post ol.references {
+  padding-inline-start: 2rem;
+}
+
+.post figure,
+.post tr,
+.post .equation-card,
+.post .method-card {
+  break-inside: avoid;
+}
+
+.post figure {
+  margin-inline: 0;
+  box-shadow: none;
+}
+
+.post figure img {
+  max-height: 95mm;
+  object-fit: contain;
+}
+
+.post .table-wrap,
+.post .equation-card,
+.post .citation-block {
+  overflow: visible;
+}
+
+.post table {
+  min-width: 0;
+}
+
+.post pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
