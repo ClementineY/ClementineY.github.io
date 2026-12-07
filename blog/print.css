@@ -40,6 +40,11 @@ body {
   break-after: avoid;
 }
 
+.post .references ol,
+.post ol.references {
+  padding-inline-start: 2rem;
+}
+
 .post figure,
 .post tr,
 .post .equation-card,
