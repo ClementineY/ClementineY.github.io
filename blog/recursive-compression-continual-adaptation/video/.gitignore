@@ -1,0 +1,7 @@
+node_modules/
+media/
+renders/
+assets/ambient.wav
+.hyperframes/
+
+recursive-compression-intuition.mp4
